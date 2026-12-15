@@ -18,10 +18,13 @@ HOOK="$HOOK" SETTINGS="$SETTINGS" node -e '
 const fs = require("fs");
 const p = process.env.SETTINGS, cmd = "node " + JSON.stringify(process.env.HOOK);
 const s = JSON.parse(fs.readFileSync(p, "utf8"));
-s.hooks ??= {}; s.hooks.SessionStart ??= [];
-if (!JSON.stringify(s.hooks.SessionStart).includes("claude-md-mode.js"))
-  s.hooks.SessionStart.push({ matcher: "startup|resume|clear|compact",
-    hooks: [{ type: "command", command: cmd, timeout: 10, statusMessage: "Loading CLAUDE.md mode..." }] });
+s.hooks ??= {};
+for (const [ev, extra, matcher] of [["SessionStart", "", "startup|resume|clear|compact"], ["UserPromptSubmit", " --prompt", undefined]]) {
+  s.hooks[ev] ??= [];
+  if (JSON.stringify(s.hooks[ev]).includes("claude-md-mode.js")) continue;
+  s.hooks[ev].push({ ...(matcher && { matcher }),
+    hooks: [{ type: "command", command: cmd + extra, timeout: 10, statusMessage: "Loading CLAUDE.md mode..." }] });
+}
 fs.writeFileSync(p, JSON.stringify(s, null, 2) + "\n");'
 
 # 2. Mette la sezione in testa al CLAUDE.md globale (fallback dove gli hook non girano)
